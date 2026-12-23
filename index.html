@@ -22,8 +22,15 @@
     45%,65% { transform:rotate(-90deg); }
   }
   #rotate p { font-size:13px; letter-spacing:.35em; text-indent:.35em; color:#fff; font-weight:500; }
-  @media (orientation:portrait) and (max-width:900px) {
-    #rotate { display:flex; }
+  /* phone-first: fully usable in portrait, no rotate prompt */
+  @media (orientation:portrait) {
+    #landing h1 { font-size:clamp(30px,9vw,44px); margin-bottom:30px; }
+    #name { width:min(320px,84vw); padding:16px 24px; font-size:17px; }
+    #open { padding:15px 52px; font-size:17px; }
+    #caption-wrap { left:6vw; right:6vw; bottom:calc(env(safe-area-inset-bottom,0px) + 8vh); max-width:none; }
+    #caption { font-size:clamp(22px,6.4vw,32px); }
+    #hint { font-size:12.5px; line-height:1.6; }
+    #fs { bottom:calc(env(safe-area-inset-bottom,0px) + 14px); }
   }
 
   /* ---------- landing / name entry ---------- */
@@ -224,26 +231,36 @@
   }
 
   function shapeText(){
+    var portrait = H > W;
     var off = document.createElement('canvas');
-    off.width = 1200; off.height = 560;
+    off.width = portrait ? 760 : 1200;
+    off.height = portrait ? 900 : 560;
     var o = off.getContext('2d');
     o.fillStyle = '#fff';
     o.textAlign = 'center'; o.textBaseline = 'middle';
-    o.font = '900 235px Arial, Helvetica, sans-serif';
-    o.fillText('I LOVE', 600, 145);
-    o.fillText('YOU', 600, 395);
-    var data = o.getImageData(0,0,1200,560).data;
+    if (portrait){
+      o.font = '900 250px Arial, Helvetica, sans-serif';
+      o.fillText('I', 380, 140);
+      o.font = '900 215px Arial, Helvetica, sans-serif';
+      o.fillText('LOVE', 380, 450);
+      o.fillText('YOU', 380, 740);
+    } else {
+      o.font = '900 235px Arial, Helvetica, sans-serif';
+      o.fillText('I LOVE', 600, 145);
+      o.fillText('YOU', 600, 395);
+    }
+    var data = o.getImageData(0,0,off.width,off.height).data;
     var hits = [];
-    for (var y=0;y<560;y+=4){
-      for (var x=0;x<1200;x+=4){
-        if (data[(y*1200+x)*4+3] > 128) hits.push([x,y]);
+    for (var y=0;y<off.height;y+=4){
+      for (var x=0;x<off.width;x+=4){
+        if (data[(y*off.width+x)*4+3] > 128) hits.push([x,y]);
       }
     }
     var pts=[];
     for (var i=0;i<N;i++){
       var h = hits[(Math.random()*hits.length)|0];
-      var px = (h[0]/1200 - 0.5) * 2.5;
-      var py = (h[1]/560 - 0.5) * 1.17;
+      var px = (h[0]/off.width - 0.5) * (portrait ? 2.05 : 2.5);
+      var py = (h[1]/off.height - 0.5) * (portrait ? 2.42 : 1.17);
       var c = Math.random()<0.4 ? '#ffffff' : pick(['#ff5fa2','#ff7eb0','#fda4af','#e879f9','#ffd6e8']);
       pts.push({ x:px+gauss()*0.008, y:py+gauss()*0.008, z:gauss()*0.05, c:c });
     }
@@ -435,9 +452,20 @@
     canvas.width = W*DPR; canvas.height = H*DPR;
     canvas.style.width = W+'px'; canvas.style.height = H+'px';
     ctx.setTransform(DPR,0,0,DPR,0,0);
-    CX = W/2; CY = H/2;
-    SCALE = Math.min(W,H)*0.44;
+    CX = W/2;
+    if (H > W){           // portrait phone
+      CY = H*0.43;
+      SCALE = W*0.40;
+    } else {              // landscape / desktop
+      CY = H/2;
+      SCALE = Math.min(W,H)*0.44;
+    }
     buildRain();
+    var portrait = H > W;
+    if (started && resize._portrait !== undefined && resize._portrait !== portrait){
+      setStage(stage); // reshape for the new orientation
+    }
+    resize._portrait = portrait;
   }
   window.addEventListener('resize', resize);
   resize();
